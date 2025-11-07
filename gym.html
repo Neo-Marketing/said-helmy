@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AqwaGym - إدارة الصالة الرياضية</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+
+/* --------- Reset & Font --------- */
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif;}
+body{background: linear-gradient(135deg,#0f0c29,#302b63,#24243e); color:#fff; min-height:100vh; line-height:1.6;}
+h1,h2,h3{color:#00ffe0; text-shadow:0 0 10px #00ffe0;}
+button{cursor:pointer; transition:0.3s;}
+button:hover{opacity:0.85;}
+
+/* --------- Navbar --------- */
+nav{background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); padding:15px; display:flex; justify-content: space-around; flex-wrap: wrap; border-bottom:2px solid #00ffe0; }
+nav button{background:transparent; border:2px solid #00ffe0; color:#00ffe0; padding:10px 20px; border-radius:50px; font-weight:bold; font-size:16px;}
+
+/* --------- Sections --------- */
+main{padding:20px;}
+section{display:none;}
+section.active{display:block;}
+
+/* --------- Forms --------- */
+form{background: rgba(0,0,0,0.6); padding:20px; border-radius:15px; max-width:600px; margin:20px auto;}
+form label{display:block;margin-bottom:5px; font-weight:600;}
+form input, form select{width:100%; padding:12px; margin-bottom:15px; border-radius:10px; border:none; background: rgba(255,255,255,0.1); color:#fff;}
+form input::placeholder{color:#ccc;}
+.success-msg{background:#00ff80;color:#000;padding:10px;text-align:center;border-radius:10px;margin-bottom:10px; display:none;}
+
+/* --------- Cards for members --------- */
+.cards-container{display:flex; flex-wrap:wrap; gap:20px; justify-content:center;}
+.card-member{background: rgba(0,0,0,0.5); padding:20px; border-radius:15px; width:220px; text-align:center; box-shadow:0 0 15px #00ffe0; transition: transform 0.3s, box-shadow 0.3s;}
+.card-member:hover{transform: translateY(-5px); box-shadow:0 0 25px #00ffe0;}
+.card-member h3{margin-bottom:10px;}
+.card-member p{margin:5px 0;}
+.card-member button{margin-top:10px; background:#00ffe0; color:#000; border:none; border-radius:50px; padding:8px 15px; font-weight:bold;}
+
+/* --------- Stats --------- */
+.stats{display:flex; justify-content:space-around; flex-wrap:wrap; margin-bottom:20px;}
+.card{background: rgba(0,0,0,0.5); padding:20px; border-radius:15px; width:200px; margin:10px; text-align:center; box-shadow:0 0 15px #00ffe0; transition:0.3s;}
+.card:hover{box-shadow:0 0 25px #00ffe0;}
+
+/* --------- Export/Import --------- */
+.btn-export,.btn-import,.filter-btn{background:#00ffe0;color:#000;border:none;padding:10px 15px;border-radius:50px;margin:5px;}
+
+/* --------- Modal Edit --------- */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background: rgba(0,0,0,0.8); justify-content:center; align-items:center;}
+.modal-content{background: rgba(0,0,0,0.6); padding:20px; border-radius:15px; max-width:500px; width:90%; text-align:center;}
+.modal-content input, .modal-content select{width:100%; padding:10px; margin-bottom:10px; border-radius:10px; border:none; background: rgba(255,255,255,0.1); color:#fff;}
+.modal-content button{background:#00ffe0;color:#000;border-radius:50px;padding:12px;width:100%;border:none; font-weight:bold;}
+
+/* --------- Responsive --------- */
+@media(max-width:768px){.cards-container{flex-direction:column;align-items:center;}.stats{flex-direction:column;align-items:center;}}
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav>
+<button onclick="showSection('add')">إضافة عضو</button>
+<button onclick="showSection('members')">عرض الأعضاء</button>
+<button onclick="showSection('stats')">الإحصائيات</button>
+<button onclick="showSection('export')">استيراد/تصدير</button>
+</nav>
+
+<main>
+<!-- Add Member -->
+<section id="add" class="active">
+<h1>إضافة عضو جديد</h1>
+<div class="success-msg" id="successMsg">تم إضافة العضو بنجاح!</div>
+<form id="addMemberForm">
+<label>اسم العضو</label><input type="text" id="name" placeholder="مثال: أحمد علي" required>
+<label>نوع الاشتراك</label>
+<select id="subscriptionType" required>
+<option value="شهري">شهري</option>
+<option value="سنوي">سنوي</option>
+</select>
+<label>السعر (EGP)</label><input type="number" id="price" placeholder="مثال: 500" required>
+<label>العنوان</label><input type="text" id="address" placeholder="مثال: القاهرة">
+<label>رقم الموبايل</label><input type="text" id="phone" placeholder="مثال: 01012345678" required>
+<label>تاريخ الاشتراك</label><input type="date" id="startDate" required>
+<label>تاريخ الانتهاء</label><input type="date" id="endDate" required>
+<button type="submit">إضافة العضو</button>
+</form>
+</section>
+
+<!-- Members -->
+<section id="members">
+<h1>قائمة الأعضاء</h1>
+<input type="text" id="search" placeholder="ابحث بالاسم أو نوع الاشتراك" style="margin-bottom:10px;padding:8px;width:100%;border-radius:8px;border:none;">
+<button class="filter-btn" onclick="filterExpired()">عرض الاشتراكات المنتهية قريبًا</button>
+<div class="cards-container" id="cardsContainer"></div>
+</section>
+
+<!-- Stats -->
+<section id="stats">
+<h1>الإحصائيات</h1>
+<div class="stats">
+<div class="card"><h3>عدد الأعضاء</h3><p id="totalMembers">0</p></div>
+<div class="card"><h3>إجمالي الإيرادات</h3><p id="totalRevenue">0 EGP</p></div>
+<div class="card"><h3>الاشتراكات قرب الانتهاء</h3><p id="expiringSubscriptions">0</p></div>
+</div>
+</section>
+
+<!-- Export/Import -->
+<section id="export">
+<h1>تصدير واستيراد البيانات</h1>
+<button class="btn-export" onclick="exportData()">تصدير JSON</button>
+<input type="file" id="importFile" accept=".json">
+<button class="btn-import" onclick="importData()">استيراد JSON</button>
+</section>
+
+<!-- Modal Edit -->
+<div class="modal" id="editModal">
+<div class="modal-content">
+<h2>تعديل العضو</h2>
+<input type="text" id="editName" placeholder="الاسم">
+<select id="editSubscriptionType">
+<option value="شهري">شهري</option>
+<option value="سنوي">سنوي</option>
+</select>
+<input type="number" id="editPrice" placeholder="السعر">
+<input type="text" id="editAddress" placeholder="العنوان">
+<input type="text" id="editPhone" placeholder="رقم الموبايل">
+<input type="date" id="editStartDate">
+<input type="date" id="editEndDate">
+<button onclick="saveEdit()">حفظ التعديلات</button>
+</div>
+</div>
+
+<script>
+let members = JSON.parse(localStorage.getItem('members')) || [];
+let editIndex = null;
+
+function showSection(section){
+document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+document.getElementById(section).classList.add('active');
+if(section==='members'){ renderMembers(); }
+if(section==='stats'){ renderStats(); }
+}
+
+// Add Member
+document.getElementById('addMemberForm').addEventListener('submit', function(e){
+e.preventDefault();
+const memberId = 'aq-' + (members.length + 1);
+const member = {
+id: memberId,
+name: document.getElementById('name').value,
+subscriptionType: document.getElementById('subscriptionType').value,
+price: parseFloat(document.getElementById('price').value),
+address: document.getElementById('address').value,
+phone: document.getElementById('phone').value,
+startDate: document.getElementById('startDate').value,
+endDate: document.getElementById('endDate').value
+};
+members.push(member);
+localStorage.setItem('members', JSON.stringify(members));
+document.getElementById('successMsg').style.display='block';
+setTimeout(()=>{document.getElementById('successMsg').style.display='none';},3000);
+this.reset();
+});
+
+// Render Members as Cards
+function renderMembers(){
+const container=document.getElementById('cardsContainer');
+const search=document.getElementById('search').value.toLowerCase();
+container.innerHTML='';
+members.filter(m=>m.name.toLowerCase().includes(search)||m.subscriptionType.includes(search))
+.forEach((m,index)=>{
+const card=document.createElement('div');
+card.className='card-member';
+card.innerHTML=`<h3>${m.name}</h3>
+<p>رقم العضو: ${m.id}</p>
+<p>الاشتراك: ${m.subscriptionType}</p>
+<p>تاريخ الانتهاء: ${m.endDate}</p>
+<p>السعر: ${m.price} EGP</p>
+<button onclick="openEdit(${index})">تعديل</button>
+<button onclick="renewSubscription(${index})">تجديد</button>`;
+container.appendChild(card);
+});
+}
+
+// Search
+document.getElementById('search').addEventListener('input', renderMembers);
+
+// Stats
+function renderStats(){
+document.getElementById('totalMembers').textContent=members.length;
+const totalRevenue=members.reduce((acc,m)=>acc+m.price,0);
+document.getElementById('totalRevenue').textContent=totalRevenue+' EGP';
+const today=new Date();
+const expiring=members.filter(m=>{
+const end=new Date(m.endDate);
+const diff=(end-today)/(1000*60*60*24);
+return diff<=7 && diff>=0;
+}).length;
+document.getElementById('expiringSubscriptions').textContent=expiring;
+}
+
+// Export/Import
+function exportData(){
+const dataStr="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(members));
+const dlAnchor=document.createElement('a');
+dlAnchor.setAttribute("href",dataStr);
+dlAnchor.setAttribute("download","members.json");
+dlAnchor.click();
+}
+function importData(){
+const file=document.getElementById('importFile').files[0];
+if(file){
+const reader=new FileReader();
+reader.onload=function(e){
+const imported=JSON.parse(e.target.result);
+members=imported;
+localStorage.setItem('members',JSON.stringify(members));
+alert('تم استيراد البيانات بنجاح!');
+renderMembers(); renderStats();
+}
+reader.readAsText(file);
+}else{ alert('اختر ملف JSON للاستيراد'); }
+}
+
+// Modal Edit
+function openEdit(index){
+editIndex=index;
+const m=members[index];
+document.getElementById('editName').value=m.name;
+document.getElementById('editSubscriptionType').value=m.subscriptionType;
+document.getElementById('editPrice').value=m.price;
+document.getElementById('editAddress').value=m.address;
+document.getElementById('editPhone').value=m.phone;
+document.getElementById('editStartDate').value=m.startDate;
+document.getElementById('editEndDate').value=m.endDate;
+document.getElementById('editModal').style.display='flex';
+}
+function saveEdit(){
+const m=members[editIndex];
+m.name=document.getElementById('editName').value;
+m.subscriptionType=document.getElementById('editSubscriptionType').value;
+m.price=parseFloat(document.getElementById('editPrice').value);
+m.address=document.getElementById('editAddress').value;
+m.phone=document.getElementById('editPhone').value;
+m.startDate=document.getElementById('editStartDate').value;
+m.endDate=document.getElementById('editEndDate').value;
+localStorage.setItem('members',JSON.stringify(members));
+document.getElementById('editModal').style.display='none';
+renderMembers(); renderStats();
+}
+
+// Renew Subscription
+function renewSubscription(index){
+const newEnd = prompt("أدخل تاريخ الانتهاء الجديد (YYYY-MM-DD):",members[index].endDate);
+if(newEnd){ members[index].endDate=newEnd; localStorage.setItem('members',JSON.stringify(members)); renderMembers(); renderStats(); }
+}
+
+// Filter Expired
+function filterExpired(){
+const today=new Date();
+const container=document.getElementById('cardsContainer');
+container.innerHTML='';
+members.filter(m=>{ const diff=(new Date(m.endDate)-today)/(1000*60*60*24); return diff<=7 && diff>=0; })
+.forEach((m,index)=>{
+const card=document.createElement('div');
+card.className='card-member';
+card.innerHTML=`<h3>${m.name}</h3>
+<p>رقم العضو: ${m.id}</p>
+<p>الاشتراك: ${m.subscriptionType}</p>
+<p>تاريخ الانتهاء: ${m.endDate}</p>
+<p>السعر: ${m.price} EGP</p>
+<button onclick="openEdit(${index})">تعديل</button>
+<button onclick="renewSubscription(${index})">تجديد</button>`;
+container.appendChild(card);
+});
+}
+
+// Alerts for expiring
+function checkExpiring(){
+const today=new Date();
+members.forEach(m=>{
+const diff=(new Date(m.endDate)-today)/(1000*60*60*24);
+if(diff<=7 && diff>=0){
+alert('تنبيه: اشتراك العضو '+m.name+' على وشك الانتهاء!');
+}
+});
+}
+setInterval(checkExpiring,3600000);
+</script>
+
+</body>
+</html>
